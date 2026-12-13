@@ -1,154 +1,156 @@
-# FinTrack – Financial Analytics Platform
+# FinTrack – Financial Analytics with SQL & Power BI
 
-## About the Project
+FinTrack is an end-to-end financial analytics project built on a simulated retail bank. It covers relational database design in MySQL, rule-based synthetic data generation in Python, SQL analysis from fundamentals to multi-step CTEs, and (in progress) interactive Power BI dashboards.
 
-FinTrack is a financial analytics project designed to explore and analyze customer information, bank accounts, financial transactions, loans, and loan payments within a financial institution.
+> All data is synthetic and generated with Python and Faker. No real customer or financial information is used.
 
-The project combines relational database design, advanced SQL querying, Python-based data analysis, and interactive data visualization to simulate a financial analytics workflow.
+---
 
-## Project Objectives
+## Highlights
 
-- Design and implement a relational database using MySQL.
-- Generate and manage synthetic financial data.
-- Analyze customer profiles, account balances, and transaction activities.
-- Explore loan portfolios and payment performance.
-- Perform data quality checks and financial analysis using SQL.
-- Apply Python for exploratory data analysis.
-- Build interactive dashboards in Power BI to communicate financial insights.
+- **5-table relational model** (customers, accounts, transactions, loans, payments) with foreign keys, `CHECK` constraints and indexing.
+- **Realistic synthetic data (28,000 rows):** weighted category distributions, business rules between tables and consistent dates. The data is not uniformly random.
+- **9 SQL scripts**, each query documented with the business question it answers.
+- **Data quality checks:** orphan-record detection and record counts per table.
+
+---
 
 ## Database Design
 
-The database consists of five relational tables:
+![FinTrack ER Diagram](er_diagram/FinTrack_ER_Diagram.drawio.png)
 
-| Table | Description |
+| Table | Description | Rows |
+|---|---|---:|
+| `customers` | Demographics, city, monthly income, registration date, status | 1,000 |
+| `accounts` | Account type (checking / savings / investment), balance, currency, status | 1,500 |
+| `transactions` | Type, amount, date, channel, merchant category, status | 20,000 |
+| `loans` | Loan type, amount, interest rate, start and due dates, status | 500 |
+| `payments` | Loan payment amount, date, status | 5,000 |
+
+**Relationships**
+
+- Customers → Accounts (1:N)
+- Accounts → Transactions (1:N)
+- Customers → Loans (1:N)
+- Loans → Payments (1:N)
+
+**Data integrity**
+
+- Foreign keys with `ON DELETE RESTRICT` prevent orphan records.
+- `CHECK` constraints restrict every status and type column to a fixed set of values. For example, `transactions.status` only allows `successful`, `pending` and `failed`.
+- Business-rule constraints:
+  - Amounts must be positive.
+  - `due_date > start_date`.
+  - `merchant_category` may only be filled for `expense` transactions.
+- Index on `transactions.transaction_date` for date-based filtering and grouping.
+
+---
+
+## Synthetic Data Generation
+
+The generator (`data_generation/`) builds the data table by table. Every rule below is enforced so that analyses produce meaningful results:
+
+| Rule | Implementation |
 |---|---|
-| **Customers** | Customer information, demographics, and registration details. |
-| **Accounts** | Customer accounts, account types, balances, and statuses. |
-| **Transactions** | Financial transactions, amounts, dates, channels, and statuses. |
-| **Loans** | Loan information, loan types, amounts, interest rates, and maturity dates. |
-| **Payments** | Loan payment amounts, dates, and payment statuses. |
+| Realistic distributions | Weighted choices, e.g. transactions are ~90% successful, ~7% failed and ~3% pending; mobile and POS are the most used channels |
+| Right-skewed income | Monthly income follows a triangular distribution (15K–150K TRY, mode 30K) |
+| Valid customer age | Customers are 18–75 years old at registration |
+| Date consistency | Accounts and loans open after the customer registers; transactions occur after the account opens |
+| Type-specific amounts | Transaction and loan amounts depend on their type, e.g. housing loans are larger than personal loans |
+| Loan status matches dates | Loans past their due date are `closed` or `defaulted`, never `active` |
+| Realistic repayments | Payments are monthly installments; total repayments never exceed the loan amount |
+| Risk behaviour | Defaulted loans have a much higher share of failed payments |
+| Pending only when recent | `pending` payments only appear within the last 30 days |
 
-Primary keys and foreign keys are used to establish relationships and maintain referential integrity.
+The script is **idempotent**: it reads current row counts and only inserts the records missing to reach the target counts.
 
-### Database Relationships
+---
 
-- Customers → Accounts (One-to-Many)
-- Accounts → Transactions (One-to-Many)
-- Customers → Loans (One-to-Many)
-- Loans → Payments (One-to-Many)
+## SQL Analysis
 
-## Technologies
+| Script | Topics | Example questions |
+|---|---|---|
+| `01_create_database.sql` | DDL, keys, constraints, indexes | Schema setup |
+| `02_basic_queries.sql` | `SELECT`, `WHERE`, `ORDER BY`, `LIMIT` | Top 10 customers by income, transactions in the last 30 days |
+| `03_joins.sql` | `INNER JOIN`, `LEFT JOIN`, 3-table joins | Which customer does each transaction belong to? |
+| `04_aggregation.sql` | `GROUP BY`, `HAVING`, `CASE` | Balance by account type, customers with balances above 50K |
+| `05_conditional_analysis.sql` | Conditional aggregation, pivoting, ratios | Success rate %, transaction volume by channel |
+| `06_customer_loan_analysis.sql` | Customer and loan portfolio analysis | Paid, pending and remaining amount per loan |
+| `07_subqueries.sql` | Scalar and derived-table subqueries, `IN`, `EXISTS`, `NOT EXISTS` | Data quality checks, accounts with no transactions |
+| `08_cte.sql` | CTEs, `UNION` vs `UNION ALL`, `COALESCE` | Customer balance vs. total loan |
+| `09_advanced_analysis.sql` | Multiple CTEs, segmentation | Customer 360 summary, top spenders, balance segments |
 
-- **Database:** MySQL
-- **Query Language:** SQL
-- **Data Generation:** Python, Faker
-- **Data Analysis:** Python, Pandas, NumPy, Matplotlib
-- **Visualization:** Power BI
+---
 
-## Synthetic Dataset
+## Getting Started
 
-The project uses Python and the Faker library to generate synthetic financial data.
+**Requirements:** MySQL 8.0.16+ (required for `CHECK` constraints) and Python 3.10+
 
-The database currently contains **28,000 records** across five tables:
+```bash
+# 1. Clone the repository
+git clone https://github.com/Damla914/FinTrack.git
+cd FinTrack
 
-| Table | Number of Records |
-|---|---:|
-| Customers | 1,000 |
-| Accounts | 1,500 |
-| Transactions | 20,000 |
-| Loans | 500 |
-| Payments | 5,000 |
-| **Total** | **28,000** |
+# 2. Install dependencies
+pip install -r data_generation/requirements.txt
 
-The generated data is used for development and analysis. No real customer or financial information is included.
+# 3. Configure the database connection
+#    Copy .env.example to .env and fill in your MySQL credentials
+cp .env.example .env
+```
 
-## SQL Development
+```sql
+-- 4. Create the database and tables
+--    MySQL Workbench: open sql/01_create_database.sql and execute it
+--    MySQL CLI:
+SOURCE sql/01_create_database.sql;
+```
 
-The database schema, synthetic data generation, and foundational SQL analysis have been completed.
+```bash
+# 5. Generate the synthetic data
+python data_generation/generate_data.py
+```
 
-SQL development currently covers:
+Then run the scripts in `sql/` in numerical order.
 
-### 1. Database Fundamentals
-- Database and table creation.
-- Primary keys and foreign key constraints.
-- Data insertion and modification using INSERT, UPDATE, and DELETE.
-- Data retrieval using SELECT, WHERE, and ORDER BY.
-
-### 2. Joins and Aggregations
-- INNER JOIN and LEFT JOIN.
-- Aggregate functions: COUNT, SUM, AVG, MIN, MAX.
-- GROUP BY and HAVING.
-- Multi-table financial analysis.
-
-### 3. Advanced SQL
-- Subqueries and nested queries.
-- Correlated subqueries.
-- EXISTS and NOT EXISTS.
-- Common Table Expressions (CTEs).
-- UNION and UNION ALL.
-- NULL handling using COALESCE and IFNULL.
-- Conditional analysis using CASE WHEN.
-
-### 4. Financial Analysis
-- Customer account balance analysis.
-- Customer financial profile analysis.
-- Top customers by successful transaction volume.
-- Loan portfolio analysis.
-- Loan payment performance.
-- Customer segmentation based on total account balances.
-
-SQL scripts are organized in the `sql/` directory.
+---
 
 ## Project Structure
 
 ```text
 FinTrack/
-│
 ├── data_generation/
-│   ├── data_list.py
-│   ├── data_generator.py
-│   └── generate_data.py
-│
+│   ├── data_list.py          # Turkish cities, first and last names
+│   ├── data_generator.py     # Row generators and business rules
+│   ├── generate_data.py      # Database connection and bulk insert
+│   └── requirements.txt
+├── er_diagram/
+│   ├── FinTrack_ER_Diagram.drawio
+│   └── FinTrack_ER_Diagram.drawio.png
 ├── sql/
-│   ├── Database creation and setup scripts
-│   ├── Basic SQL analysis scripts
-│   ├── Subquery analysis
-│   ├── CTE analysis
-│   ├── UNION and NULL handling
-│   └── Advanced SQL analysis
-│
-├── .env
+│   └── 01_ … 09_*.sql        # Schema and analysis scripts
+├── .env.example              # Database connection template
 ├── .gitignore
-├── requirements.txt
 └── README.md
 ```
 
-## Project Status
+---
 
-🚧 **In Progress**
+## Tech Stack
 
-### Completed
-- Relational database design and implementation.
-- Creation of all five database tables.
-- Synthetic data generation using Python and Faker.
-- Insertion of 28,000 records into MySQL.
-- Foundational SQL queries and data manipulation.
-- JOIN operations and aggregate analysis.
-- Subqueries and correlated subqueries.
-- CTEs, UNION operations, and NULL handling.
-- Advanced financial analysis using SQL.
+- **Database:** MySQL 8
+- **Language:** SQL, Python
+- **Data generation:** Faker, mysql-connector-python, python-dotenv
+- **Visualization:** Power BI (in progress)
 
-### Upcoming
-- Window functions and advanced analytical queries.
-- Data quality validation and database optimization.
-- Exploratory Data Analysis (EDA) using Python.
-- Interactive financial dashboards using Power BI.
+---
 
-## Future Improvements
+## Roadmap
 
-- Expand financial analysis with advanced SQL techniques.
-- Perform customer segmentation and transaction trend analysis.
-- Analyze loan repayment behavior and portfolio performance.
-- Develop reusable Python data analysis workflows.
-- Create interactive dashboards with key financial KPIs.
-- Integrate the database with an API layer.
+- [x] Relational database design and constraints
+- [x] Rule-based synthetic data generation
+- [x] SQL fundamentals, joins, aggregation, subqueries, CTEs
+- [ ] Date functions and window functions (`ROW_NUMBER`, `RANK`, `LAG`/`LEAD`, running totals)
+- [ ] Business analyses: RFM segmentation, cohort retention, loan default risk
+- [ ] Analytical views (star schema) as the Power BI data source
+- [ ] Power BI dashboard: overview, customer and loan pages, DAX measures, drill-through

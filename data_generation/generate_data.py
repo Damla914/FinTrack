@@ -49,7 +49,7 @@ def get_table_counts(connection):
 
 def show_remaining_records(current_counts):
 
-    print("\n-------Fintracker Database Records-------\n")
+    print("\n-------FinTrack Veritabanı Kayıtları-------\n")
 
     total_current = 0
     total_target = 0
@@ -259,7 +259,7 @@ def insert_loans(connection, loan_count):
     try:
         cursor.execute(
             """
-                SELECT customer_id
+                SELECT customer_id, registration_date
                 FROM customers
             """
         )
@@ -274,9 +274,9 @@ def insert_loans(connection, loan_count):
 
         for _ in range(loan_count):
 
-            customer_id = random.choice(customer_records)[0]
-        
-            loan_data = generate_loan_data(customer_id)
+            customer_id, registration_date = random.choice(customer_records)
+
+            loan_data = generate_loan_data(customer_id, registration_date)
             loans.append((
                 loan_data["customer_id"],
                 loan_data["loan_type"],
@@ -323,8 +323,19 @@ def insert_payments(connection, payment_count):
     try:
         cursor.execute(
             """
-                SELECT loan_id, start_date, due_date, loan_amount
-                FROM loans
+                SELECT
+                    l.loan_id,
+                    l.start_date,
+                    l.due_date,
+                    l.loan_amount,
+                    l.status,
+                    l.loan_amount - COALESCE(SUM(
+                        CASE WHEN p.payment_status <> 'failed' THEN p.amount END
+                    ), 0) AS remaining_amount
+                FROM loans l
+                LEFT JOIN payments p
+                    ON l.loan_id = p.loan_id
+                GROUP BY l.loan_id, l.start_date, l.due_date, l.loan_amount, l.status
             """
         )
 
@@ -334,13 +345,33 @@ def insert_payments(connection, payment_count):
             print("Kredi tablosunda kayıt bulunamadı. Lütfen önce kredi verilerini ekleyin.")
             return
 
+        # Her kredinin kalan borcu takip edilir; toplam ödeme kredi tutarını aşamaz.
+        remaining_by_loan = {record[0]: float(record[5]) for record in loan_records}
+
         payments = []
+        attempts = 0
+        max_attempts = payment_count * 10
 
-        for _ in range(payment_count):
+        while len(payments) < payment_count and attempts < max_attempts:
+            attempts += 1
 
-            loan_id, start_date, due_date, loan_amount = random.choice(loan_records)
-        
-            payment_data = generate_payment_data(loan_id, loan_start_date = start_date, loan_due_date = due_date, loan_amount = loan_amount)
+            loan_id, start_date, due_date, loan_amount, loan_status, _ = random.choice(loan_records)
+
+            payment_data = generate_payment_data(
+                loan_id,
+                loan_start_date=start_date,
+                loan_due_date=due_date,
+                loan_amount=loan_amount,
+                loan_status=loan_status,
+                remaining_amount=remaining_by_loan[loan_id]
+            )
+
+            if payment_data is None:
+                continue
+
+            if payment_data["payment_status"] != "failed":
+                remaining_by_loan[loan_id] -= payment_data["amount"]
+
             payments.append((
                 payment_data["loan_id"],
                 payment_data["amount"],
