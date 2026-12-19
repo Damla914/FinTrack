@@ -3,35 +3,7 @@
 -- =============================================================
 USE fintrack;
 
--- Veri kontrolü: tablo başına kayıt sayısı
-SELECT 'customers' AS table_name, COUNT(*) AS total FROM customers
-UNION ALL
-SELECT 'accounts', COUNT(*) FROM accounts
-UNION ALL
-SELECT 'transactions', COUNT(*) FROM transactions
-UNION ALL
-SELECT 'loans', COUNT(*) FROM loans
-UNION ALL
-SELECT 'payments', COUNT(*) FROM payments;
-
--- Veri kontrolü: sahipsiz (yetim) kayıtlar. Üç sorgu da 0 dönmeli.
-SELECT COUNT(*) AS invalid_accounts
-FROM accounts a
-LEFT JOIN customers c
-    ON a.customer_id = c.customer_id
-WHERE c.customer_id IS NULL;
-
-SELECT COUNT(*) AS invalid_transactions
-FROM transactions t
-LEFT JOIN accounts a
-    ON t.account_id = a.account_id
-WHERE a.account_id IS NULL;
-
-SELECT COUNT(*) AS invalid_payments
-FROM payments p
-LEFT JOIN loans l
-    ON p.loan_id = l.loan_id
-WHERE l.loan_id IS NULL;
+-- Not: Kayıt sayısı ve sahipsiz kayıt kontrolleri 12_data_quality.sql dosyasına taşındı.
 
 -- Soru: Bakiyesi ortalama bakiyenin üzerinde olan hesaplar
 SELECT account_id, customer_id, account_type, balance

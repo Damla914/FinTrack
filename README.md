@@ -10,8 +10,8 @@ FinTrack is an end-to-end financial analytics project built on a simulated retai
 
 - **5-table relational model** (customers, accounts, transactions, loans, payments) with foreign keys, `CHECK` constraints and indexing.
 - **Realistic synthetic data (28,000 rows):** weighted category distributions, business rules between tables and consistent dates. The data is not uniformly random.
-- **9 SQL scripts**, each query documented with the business question it answers.
-- **Data quality checks:** orphan-record detection and record counts per table.
+- **12 SQL scripts**, each query documented with the business question it answers.
+- **Data quality checks:** orphan records, NULL profiling, duplicates, business-rule violations and outliers.
 
 ---
 
@@ -76,9 +76,12 @@ The script is **idempotent**: it reads current row counts and only inserts the r
 | `04_aggregation.sql` | `GROUP BY`, `HAVING`, `CASE` | Balance by account type, customers with balances above 50K |
 | `05_conditional_analysis.sql` | Conditional aggregation, pivoting, ratios | Success rate %, transaction volume by channel |
 | `06_customer_loan_analysis.sql` | Customer and loan portfolio analysis | Paid, pending and remaining amount per loan |
-| `07_subqueries.sql` | Scalar and derived-table subqueries, `IN`, `EXISTS`, `NOT EXISTS` | Data quality checks, accounts with no transactions |
+| `07_subqueries.sql` | Scalar and derived-table subqueries, `IN`, `EXISTS`, `NOT EXISTS` | Accounts with no transactions, customers without loans |
 | `08_cte.sql` | CTEs, `UNION` vs `UNION ALL`, `COALESCE` | Customer balance vs. total loan |
 | `09_advanced_analysis.sql` | Multiple CTEs, segmentation | Customer 360 summary, top spenders, balance segments |
+| `10_date_analysis.sql` | `DATE_FORMAT`, `TIMESTAMPDIFF`, `DATEDIFF`, `INTERVAL` | Monthly volume, weekday and time-of-day patterns, age groups, loans due in 90 days |
+| `11_window_functions.sql` | `ROW_NUMBER`, `RANK`, `NTILE`, running totals, moving averages, `LAG`/`LEAD` | Top earners per city, YTD totals, month-over-month growth, payment gaps |
+| `12_data_quality.sql` | NULL profiling, business-rule checks, string/type functions, `EXPLAIN` and indexing | Rule-violation report, outliers, index vs. full table scan |
 
 ---
 
@@ -128,7 +131,7 @@ FinTrack/
 │   ├── FinTrack_ER_Diagram.drawio
 │   └── FinTrack_ER_Diagram.drawio.png
 ├── sql/
-│   └── 01_ … 09_*.sql        # Schema and analysis scripts
+│   └── 01_ … 12_*.sql        # Schema, analysis and data quality scripts
 ├── .env.example              # Database connection template
 ├── .gitignore
 └── README.md
@@ -150,7 +153,8 @@ FinTrack/
 - [x] Relational database design and constraints
 - [x] Rule-based synthetic data generation
 - [x] SQL fundamentals, joins, aggregation, subqueries, CTEs
-- [ ] Date functions and window functions (`ROW_NUMBER`, `RANK`, `LAG`/`LEAD`, running totals)
+- [x] Date functions and window functions (`ROW_NUMBER`, `RANK`, `LAG`/`LEAD`, running totals)
+- [x] Data quality validation and query performance (`EXPLAIN`, indexes)
 - [ ] Business analyses: RFM segmentation, cohort retention, loan default risk
 - [ ] Analytical views (star schema) as the Power BI data source
 - [ ] Power BI dashboard: overview, customer and loan pages, DAX measures, drill-through
