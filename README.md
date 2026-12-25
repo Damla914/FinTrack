@@ -10,7 +10,7 @@ FinTrack is an end-to-end financial analytics project built on a simulated retai
 
 - **5-table relational model** (customers, accounts, transactions, loans, payments) with foreign keys, `CHECK` constraints and indexing.
 - **Realistic synthetic data (28,000 rows):** weighted category distributions, business rules between tables and consistent dates. The data is not uniformly random.
-- **12 SQL scripts**, each query documented with the business question it answers.
+- **14 SQL scripts**, each query documented with the business question it answers.
 - **Data quality checks:** orphan records, NULL profiling, duplicates, business-rule violations and outliers.
 
 ---
@@ -82,6 +82,8 @@ The script is **idempotent**: it reads current row counts and only inserts the r
 | `10_date_analysis.sql` | `DATE_FORMAT`, `TIMESTAMPDIFF`, `DATEDIFF`, `INTERVAL` | Monthly volume, weekday and time-of-day patterns, age groups, loans due in 90 days |
 | `11_window_functions.sql` | `ROW_NUMBER`, `RANK`, `NTILE`, running totals, moving averages, `LAG`/`LEAD` | Top earners per city, YTD totals, month-over-month growth, payment gaps |
 | `12_data_quality.sql` | NULL profiling, business-rule checks, string/type functions, `EXPLAIN` and indexing | Rule-violation report, outliers, index vs. full table scan |
+| `13_business_analysis.sql` | RFM segmentation, cohort retention, loan risk, channel and category behaviour | Which valuable customers are at risk? Does default rate rise with debt burden? |
+| `14_powerbi_views.sql` | Views, star schema (2 dimensions, 3 facts), row-count validation | Reporting layer for Power BI |
 
 ---
 
@@ -131,7 +133,7 @@ FinTrack/
 │   ├── FinTrack_ER_Diagram.drawio
 │   └── FinTrack_ER_Diagram.drawio.png
 ├── sql/
-│   └── 01_ … 12_*.sql        # Schema, analysis and data quality scripts
+│   └── 01_ … 14_*.sql        # Schema, analysis, data quality and reporting views
 ├── .env.example              # Database connection template
 ├── .gitignore
 └── README.md
@@ -155,6 +157,6 @@ FinTrack/
 - [x] SQL fundamentals, joins, aggregation, subqueries, CTEs
 - [x] Date functions and window functions (`ROW_NUMBER`, `RANK`, `LAG`/`LEAD`, running totals)
 - [x] Data quality validation and query performance (`EXPLAIN`, indexes)
-- [ ] Business analyses: RFM segmentation, cohort retention, loan default risk
-- [ ] Analytical views (star schema) as the Power BI data source
+- [x] Business analyses: RFM segmentation, cohort retention, loan default risk
+- [x] Analytical views (star schema) as the Power BI data source
 - [ ] Power BI dashboard: overview, customer and loan pages, DAX measures, drill-through
