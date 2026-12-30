@@ -1,10 +1,8 @@
 # FinTrack – Financial Analytics with SQL & Power BI
 
-FinTrack is an end-to-end financial analytics project built on a simulated retail bank. It covers relational database design in MySQL, rule-based synthetic data generation in Python, SQL analysis from fundamentals to window functions, and an interactive Power BI report.
+FinTrack is an end-to-end financial analytics project built on a simulated retail bank. It covers relational database design in MySQL, rule-based synthetic data generation in Python, SQL analysis from fundamentals to window functions, and an Power BI report.
 
 > All data is synthetic and generated with Python and Faker. No real customer or financial information is used.
-
-![FinTrack Power BI report – overview page](powerbi/genel-bakis.png)
 
 ---
 
@@ -24,7 +22,7 @@ FinTrack is an end-to-end financial analytics project built on a simulated retai
 
 | Table | Description | Rows |
 |---|---|---:|
-| `customers` | Demographics, city, monthly income, registration date, status | 1,000 |
+| `customers` | first name, last name, birth date, city, monthly income, registration date, status | 1,000 |
 | `accounts` | Account type (checking / savings / investment), balance, currency, status | 1,500 |
 | `transactions` | Type, amount, date, channel, merchant category, status | 20,000 |
 | `loans` | Loan type, amount, interest rate, start and due dates, status | 500 |
@@ -109,6 +107,10 @@ The report ([`powerbi/fintrack.pbix`](powerbi/fintrack.pbix)) imports the five v
 
 <details>
 <summary><b>More screenshots</b></summary>
+
+**Summary**
+
+![FinTrack Power BI report – overview page](powerbi/genel-bakis.png)
 
 **Customer**
 
